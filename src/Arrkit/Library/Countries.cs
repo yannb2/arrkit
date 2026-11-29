@@ -39,6 +39,7 @@ public static partial class Countries
         return WordRegex().Matches(name).Select(m => m.Value == "GER" ? "DEU" : m.Value).Distinct().ToList();
     }
 
+    /// <summary>A code as the custom formats read it in a name: a whole word in upper case, GER for DEU.</summary>
     [GeneratedRegex("(?<![A-Za-z0-9])(USA|GBR|DEU|GER|FRA|ITA|ESP|NLD|SWE|NOR|DNK|FIN|POL|CZE|AUS|CAN|JPN|KOR|HKG|TWN|CHN)(?![A-Za-z0-9])")]
-    private static partial Regex WordRegex();
+    public static partial Regex WordRegex();
 }
