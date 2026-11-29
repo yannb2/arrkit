@@ -1,0 +1,48 @@
+@namespace Arrkit.Shell
+@inject IJSRuntime JS
+@inject ShellState State
+
+<BbTooltip>
+    <BbTooltipTrigger AsChild>
+        <BbButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" OnClick="Toggle" AriaLabel="Switch look">
+            <LucideIcon Name="@(State.Options.Look == Look.Classic ? "palette" : "sparkles")" Size="16" />
+        </BbButton>
+    </BbTooltipTrigger>
+    <BbTooltipContent>@(State.Options.Look == Look.Classic ? "Classic look (v1 colours)" : "New look")</BbTooltipContent>
+</BbTooltip>
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            if (await JS.InvokeAsync<string?>("arrkit.getLook") is { } saved
+                && Enum.TryParse<Look>(saved, true, out var look) && look != State.Options.Look)
+            {
+                State.Update(o => o.Look = look);
+            }
+        }
+        catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+            // The page went away or arrkit.js isn't loaded: keep the default look.
+        }
+    }
+
+    private async Task Toggle()
+    {
+        var next = State.Options.Look == Look.Classic ? Look.New : Look.Classic;
+        try
+        {
+            await JS.InvokeVoidAsync("arrkit.setLook", next.ToString().ToLowerInvariant());
+            State.Update(o => o.Look = next);
+        }
+        catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+        }
+    }
+}

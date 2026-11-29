@@ -1,0 +1,3 @@
+/* Input of the demo's Tailwind build (build/Arrkit.Tailwind.targets writes wwwroot/app.css). */
+@import "../../../src/Arrkit/Styles/arrkit.tailwind.css";
+@source "../Components";

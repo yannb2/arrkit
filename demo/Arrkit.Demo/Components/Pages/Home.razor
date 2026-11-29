@@ -1,0 +1,89 @@
+@page "/"
+<PageTitle>Overview · arrkit demo</PageTitle>
+
+<BbSectionHeader Title="Overview" Description="A dashboard layout: stat cards on top, then what needs you and what happened." Class="mb-6" />
+
+<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    @foreach (var (title, value, note, icon) in Stats)
+    {
+        <BbCard>
+            <BbCardHeader>
+                <BbCardDescription>@title</BbCardDescription>
+                <BbCardTitle Class="text-2xl tabular-nums">@value</BbCardTitle>
+                <BbCardAction><LucideIcon Name="@icon" Size="18" class="text-muted-foreground" /></BbCardAction>
+            </BbCardHeader>
+            <BbCardContent><p class="text-xs text-muted-foreground">@note</p></BbCardContent>
+        </BbCard>
+    }
+</div>
+
+<div class="grid gap-4 lg:grid-cols-5">
+    <BbCard Class="lg:col-span-3">
+        <BbCardHeader>
+            <BbCardTitle>Needs you</BbCardTitle>
+            <BbCardDescription>Items no rule could decide.</BbCardDescription>
+        </BbCardHeader>
+        <BbCardContent>
+            <BbItemGroup>
+                @foreach (var d in Sample.Downloads.Where(d => d.Verdict == "Manual"))
+                {
+                    <BbItem Variant="ItemVariant.Outline" Class="mb-2">
+                        <BbItemMedia Variant="ItemMediaVariant.Icon"><LucideIcon Name="@(d.Folder ? "folder" : "file")" Size="16" /></BbItemMedia>
+                        <BbItemContent>
+                            <BbItemTitle>@d.Name</BbItemTitle>
+                            <BbItemDescription>@d.Where · @Sample.Size(d.SizeGb) · @Sample.Ago(d.Changed)</BbItemDescription>
+                        </BbItemContent>
+                        <BbItemActions>
+                            <BbButton Variant="ButtonVariant.Outline" Size="ButtonSize.Small">Review</BbButton>
+                        </BbItemActions>
+                    </BbItem>
+                }
+            </BbItemGroup>
+        </BbCardContent>
+    </BbCard>
+
+    <BbCard Class="lg:col-span-2">
+        <BbCardHeader>
+            <BbCardTitle>Recent activity</BbCardTitle>
+            <BbCardDescription>From every job, newest first.</BbCardDescription>
+        </BbCardHeader>
+        <BbCardContent>
+            <BbTimeline Size="TimelineSize.Small">
+                @foreach (var h in Sample.History)
+                {
+                    <BbTimelineItem IconSize="TimelineSize.Small" Title="@h.Title" Description="@h.Description" Time="@Sample.Ago(h.When)"
+                                    Status="TimelineStatus.Completed"
+                                    IconColor="@(h.Status == "failed" ? TimelineColor.Destructive : TimelineColor.Primary)" />
+                }
+            </BbTimeline>
+        </BbCardContent>
+    </BbCard>
+</div>
+
+<BbCard Class="mt-4">
+    <BbCardHeader>
+        <BbCardTitle>Disk space</BbCardTitle>
+        <BbCardDescription>Progress bars with a label, one per pool.</BbCardDescription>
+    </BbCardHeader>
+    <BbCardContent Class="grid gap-4 md:grid-cols-3">
+        @foreach (var (pool, used, total) in Pools)
+        {
+            <div>
+                <div class="mb-1 flex justify-between text-sm"><span class="font-medium">@pool</span><span class="text-muted-foreground tabular-nums">@used of @total TB</span></div>
+                <BbProgress Value="@(used * 100.0 / total)" IndicatorClass="@(used * 1.0 / total > 0.85 ? "bg-amber-500" : null)" />
+            </div>
+        }
+    </BbCardContent>
+</BbCard>
+
+@code {
+    private static readonly (string, string, string, string)[] Stats =
+    [
+        ("Library", "5,000 files", "3,300 films and 1,700 episodes", "library"),
+        ("Downloads", "11 items", "263 GB, 4 to review", "folder-down"),
+        ("Jobs", "2 running", "1 waiting for a disc", "list-checks"),
+        ("Last scan", "just now", "next one in 15 min", "refresh-cw"),
+    ];
+
+    private static readonly (string, int, int)[] Pools = [("bulk-01", 118, 131), ("iso-01", 7, 11), ("scratch", 1, 4)];
+}

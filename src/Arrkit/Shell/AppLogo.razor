@@ -1,0 +1,13 @@
+@namespace Arrkit.Shell
+@if (App.LogoUrl is not null)
+{
+    <img src="@App.LogoUrl" alt="" class="size-8 shrink-0 rounded-md object-contain" />
+}
+else
+{
+    <span class="flex size-8 shrink-0 items-center justify-center rounded-md @App.TileClass"><LucideIcon Name="@App.Icon" Size="18" /></span>
+}
+
+@code {
+    [Parameter, EditorRequired] public AppInfo App { get; set; } = default!;
+}

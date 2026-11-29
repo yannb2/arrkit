@@ -1,0 +1,99 @@
+@page "/forms"
+<PageTitle>Forms · arrkit demo</PageTitle>
+
+<BbSectionHeader Title="Forms" Description="Every kind of field the settings and dialogs use, in both looks." Class="mb-6" />
+
+<div class="grid gap-4 lg:grid-cols-2">
+    <Option Title="Text and numbers">
+        <BbFieldGroup>
+            <BbField><BbFieldLabel>Name</BbFieldLabel><BbInput Placeholder="The Glass Harbour (2021)" /></BbField>
+            <BbField>
+                <BbFieldLabel>Folder</BbFieldLabel>
+                <BbInputGroup>
+                    <BbInputGroupAddon><LucideIcon Name="folder" Size="15" /></BbInputGroupAddon>
+                    <BbInputGroupInput Placeholder="/downloads/rips" />
+                    <BbInputGroupAddon Align="InputGroupAlign.InlineEnd"><BbButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Small">Browse</BbButton></BbInputGroupAddon>
+                </BbInputGroup>
+            </BbField>
+            <BbField><BbFieldLabel>Minimum title length (minutes)</BbFieldLabel><BbNumericInput TValue="int" Value="40" ShowButtons="true" Class="w-40" /></BbField>
+            <BbField><BbFieldLabel>Notes</BbFieldLabel><BbTextarea Placeholder="Anything about this disc..." MaxLength="500" ShowCharacterCount="true" /></BbField>
+        </BbFieldGroup>
+    </Option>
+
+    <Option Title="Choices">
+        <BbFieldGroup>
+            <BbField>
+                <BbFieldLabel>Profile</BbFieldLabel>
+                <BbSelect TValue="string" @bind-Value="_profile" Class="max-w-xs">
+                    <BbSelectTrigger><BbSelectValue Placeholder="Pick a profile" /></BbSelectTrigger>
+                    <BbSelectContent>
+                        <BbSelectItem Value="@("movies-4k")" Text="Movies 4K" />
+                        <BbSelectItem Value="@("movies-hd")" Text="Movies HD" />
+                        <BbSelectItem Value="@("anime")" Text="Anime" />
+                        <BbSelectItem Value="@("tv")" Text="TV" />
+                    </BbSelectContent>
+                </BbSelect>
+            </BbField>
+            <BbField>
+                <BbFieldLabel>Original language (search)</BbFieldLabel>
+                <BbCombobox TValue="string" Options="LanguageOptions" @bind-Value="_language" Placeholder="Pick a language" SearchPlaceholder="Type to search" Class="max-w-xs" />
+            </BbField>
+            <BbField>
+                <BbFieldLabel>Keep these audio languages</BbFieldLabel>
+                <BbMultiSelect TValue="string" Options="LanguageOptions" @bind-Values="_keep" Placeholder="Languages" Class="max-w-md" />
+            </BbField>
+            <BbField>
+                <BbFieldLabel>Extra tags</BbFieldLabel>
+                <BbTagInput @bind-Tags="_tags" Placeholder="Type and press Enter" Class="max-w-md" />
+            </BbField>
+        </BbFieldGroup>
+    </Option>
+
+    <Option Title="On and off">
+        <BbFieldGroup>
+            <BbField Orientation="FieldOrientation.Horizontal"><BbSwitch @bind-Checked="_a" /><BbFieldLabel>Convert PGS subtitles to SRT</BbFieldLabel></BbField>
+            <BbField Orientation="FieldOrientation.Horizontal"><BbCheckbox @bind-Checked="_b" /><BbFieldLabel>Keep the AC-3 core of TrueHD</BbFieldLabel></BbField>
+            <BbField>
+                <BbFieldLabel>Commentary tracks</BbFieldLabel>
+                <BbRadioGroup TValue="string" @bind-Value="_commentary">
+                    <BbRadioGroupItem TValue="string" Value="@("keep")" Label="Keep, last in the list" />
+                    <BbRadioGroupItem TValue="string" Value="@("drop")" Label="Drop" />
+                </BbRadioGroup>
+            </BbField>
+        </BbFieldGroup>
+    </Option>
+
+    <Option Title="Ranges">
+        <BbFieldGroup>
+            <BbField>
+                <BbFieldLabel>Parallel jobs: @_jobs</BbFieldLabel>
+                <BbSlider @bind-Value="_jobs" Min="1" Max="8" Step="1" Class="max-w-sm" />
+            </BbField>
+            <BbField>
+                <BbFieldLabel>Seeding goal</BbFieldLabel>
+                <BbToggleGroup TValue="string" Type="ToggleGroupType.Single" Variant="ToggleVariant.Outline" @bind-Value="_goal" Class="justify-start">
+                    <BbToggleGroupItem TValue="string" Value="@("24")">24 h</BbToggleGroupItem>
+                    <BbToggleGroupItem TValue="string" Value="@("72")">72 h</BbToggleGroupItem>
+                    <BbToggleGroupItem TValue="string" Value="@("168")">7 days</BbToggleGroupItem>
+                </BbToggleGroup>
+            </BbField>
+        </BbFieldGroup>
+    </Option>
+</div>
+
+@code {
+    private string? _profile = "movies-4k";
+    private string? _language = "fre";
+    private IEnumerable<string> _keep = ["eng", "fre"];
+    private IReadOnlyList<string> _tags = ["Own disc", "Criterion"];
+    private bool _a = true, _b = true;
+    private string? _commentary = "keep";
+    private double _jobs = 2;
+    private string? _goal = "72";
+
+    private static readonly SelectOption<string>[] LanguageOptions =
+    [
+        new("eng", "English"), new("fre", "French"), new("spa", "Spanish"), new("ger", "German"),
+        new("ita", "Italian"), new("jpn", "Japanese"), new("kor", "Korean"), new("chi", "Chinese"),
+    ];
+}

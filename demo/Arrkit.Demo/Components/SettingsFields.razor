@@ -1,0 +1,104 @@
+@* The demo's settings, drawn the same way in every settings layout. Section = which group to show. *@
+@inject ToastService Toasts
+@switch (Section)
+{
+    case "general":
+        <BbFieldGroup>
+            <BbField>
+                <BbFieldLabel>Library folder for films</BbFieldLabel>
+                <BbInputGroup>
+                    <BbInputGroupAddon><LucideIcon Name="folder" Size="15" /></BbInputGroupAddon>
+                    <BbInputGroupInput @bind-Value="_movies" />
+                    <BbInputGroupAddon Align="InputGroupAlign.InlineEnd"><BbButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Small">Browse</BbButton></BbInputGroupAddon>
+                </BbInputGroup>
+                <BbFieldDescription>Where finished films go. Category folders (live-action, anime...) are created inside.</BbFieldDescription>
+            </BbField>
+            <BbField>
+                <BbFieldLabel>Scan every</BbFieldLabel>
+                <BbNumericInput TValue="int" @bind-Value="_scanMinutes" Min="1" Max="1440" ShowButtons="true" Class="w-40" />
+                <BbFieldDescription>Minutes between two scans of the download folders.</BbFieldDescription>
+            </BbField>
+            <BbField Orientation="FieldOrientation.Horizontal">
+                <BbSwitch @bind-Checked="_keepSeeding" />
+                <BbFieldContent>
+                    <BbFieldLabel>Keep seeding for 72 hours</BbFieldLabel>
+                    <BbFieldDescription>Torrents are removed once they reach it.</BbFieldDescription>
+                </BbFieldContent>
+            </BbField>
+        </BbFieldGroup>
+        break;
+    case "integrations":
+        <BbFieldGroup>
+            @foreach (var app in Apps)
+            {
+                <BbField>
+                    <BbFieldLabel>@app</BbFieldLabel>
+                    <div class="flex flex-wrap gap-2">
+                        <BbInput Placeholder="http://10.1.72.11:7878" Class="min-w-56 flex-1" />
+                        <BbInput Type="InputType.Password" Placeholder="API key" Class="w-56" />
+                        <BbButton Variant="ButtonVariant.Outline" OnClick="@(() => Toasts.Success($"{app} answered", "Version 6.1, 3,300 films"))">Test</BbButton>
+                    </div>
+                </BbField>
+            }
+        </BbFieldGroup>
+        break;
+    case "notifications":
+        <BbFieldGroup>
+            <BbField Orientation="FieldOrientation.Horizontal">
+                <BbSwitch @bind-Checked="_ntfy" />
+                <BbFieldContent>
+                    <BbFieldLabel>Send notifications with ntfy</BbFieldLabel>
+                    <BbFieldDescription>One message when a job ends or fails.</BbFieldDescription>
+                </BbFieldContent>
+            </BbField>
+            <BbField>
+                <BbFieldLabel>Topic</BbFieldLabel>
+                <BbInput Placeholder="homelab-media" Disabled="@(!_ntfy)" Class="max-w-sm" />
+            </BbField>
+            <BbField>
+                <BbFieldLabel>Send for</BbFieldLabel>
+                <BbRadioGroup TValue="string" @bind-Value="_notifyFor">
+                    <BbRadioGroupItem TValue="string" Value="@("all")" Label="Every finished job" />
+                    <BbRadioGroupItem TValue="string" Value="@("failed")" Label="Failed jobs only" />
+                </BbRadioGroup>
+            </BbField>
+        </BbFieldGroup>
+        break;
+    case "advanced":
+        <BbFieldGroup>
+            <BbField>
+                <BbFieldLabel>Log lines to keep</BbFieldLabel>
+                <BbSlider @bind-Value="_logLines" Min="100" Max="20000" Step="100" Class="max-w-md" />
+                <BbFieldDescription>@_logLines.ToString("N0") lines, kept across restarts.</BbFieldDescription>
+            </BbField>
+            <BbAlert Variant="AlertVariant.Warning">
+                <Icon><LucideIcon Name="triangle-alert" Size="16" /></Icon>
+                <ChildContent>
+                    <BbAlertTitle>Shared settings</BbAlertTitle>
+                    <BbAlertDescription>Codec names and track profiles live in the shared store: changing them here changes every app.</BbAlertDescription>
+                </ChildContent>
+            </BbAlert>
+        </BbFieldGroup>
+        break;
+}
+
+@code {
+    [Parameter] public string Section { get; set; } = "general";
+
+    public static readonly (string Key, string Title, string Icon, string Description)[] Sections =
+    [
+        ("general", "General", "settings", "Folders and the scan"),
+        ("integrations", "Integrations", "plug", "Radarr, Sonarr, Jellyfin"),
+        ("notifications", "Notifications", "bell", "ntfy messages"),
+        ("advanced", "Advanced", "wrench", "Logs and shared settings"),
+    ];
+
+    private static readonly string[] Apps = ["Radarr", "Sonarr", "Jellyfin"];
+
+    private string? _movies = "/movies";
+    private int _scanMinutes = 15;
+    private bool _keepSeeding = true;
+    private bool _ntfy = true;
+    private string? _notifyFor = "all";
+    private double _logLines = 2000;
+}

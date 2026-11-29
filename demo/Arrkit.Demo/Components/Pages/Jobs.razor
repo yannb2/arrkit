@@ -1,0 +1,81 @@
+@page "/jobs"
+<PageTitle>Jobs · arrkit demo</PageTitle>
+
+<BbSectionHeader Title="Jobs" Description="A queue as cards with steps (top), the same queue as a compact table, and the history." Class="mb-4">
+    <Actions>
+        <BbButton Variant="ButtonVariant.Outline"><LucideIcon Name="pause" Size="15" /> Pause all</BbButton>
+    </Actions>
+</BbSectionHeader>
+
+<div class="mb-6 grid gap-4 xl:grid-cols-2">
+    @foreach (var job in Sample.Jobs.Where(j => j.Progress < 100))
+    {
+        <BbCard>
+            <BbCardHeader>
+                <BbCardTitle>@job.Title</BbCardTitle>
+                <BbCardDescription>@job.Kind · step @job.StepNumber of @job.StepCount: @job.Step</BbCardDescription>
+                <BbCardAction>
+                    @if (job.Progress == 0)
+                    {
+                        <BbBadge Variant="BadgeVariant.SoftWarning">Waiting</BbBadge>
+                    }
+                    else
+                    {
+                        <BbBadge Variant="BadgeVariant.SoftInfo"><BbSpinner Size="SpinnerSize.Small" Class="mr-1" />Running</BbBadge>
+                    }
+                </BbCardAction>
+            </BbCardHeader>
+            <BbCardContent>
+                <BbStepper ActiveStep="@(job.StepNumber - 1)" Class="mb-4">
+                    @foreach (var step in job.Kind == "Rip" ? RipSteps : RemuxSteps)
+                    {
+                        <BbStep Title="@step" />
+                    }
+                </BbStepper>
+                <div class="mb-1 flex justify-between text-xs text-muted-foreground tabular-nums">
+                    <span>This step @job.Progress%</span><span>@(job.Eta == "" ? "" : job.Eta + " left")</span>
+                </div>
+                <BbProgress Value="@job.Progress" Class="h-2" />
+            </BbCardContent>
+        </BbCard>
+    }
+</div>
+
+<div class="grid gap-4 xl:grid-cols-5">
+    <BbCard Class="xl:col-span-3">
+        <BbCardHeader><BbCardTitle>Compact queue</BbCardTitle><BbCardDescription>The same jobs, one line each.</BbCardDescription></BbCardHeader>
+        <BbCardContent>
+            <table class="w-full text-sm">
+                <tbody>
+                    @foreach (var job in Sample.Jobs)
+                    {
+                        <tr class="border-t border-border first:border-0">
+                            <td class="py-2 pr-3 font-medium">@job.Title</td>
+                            <td class="pr-3 text-muted-foreground">@job.Kind</td>
+                            <td class="w-48 pr-3"><BbProgress Value="@job.Progress" Class="h-1.5" IndicatorClass="@(job.Progress == 100 ? "bg-emerald-500" : null)" /></td>
+                            <td class="whitespace-nowrap text-right text-muted-foreground">@(job.Progress == 100 ? "Done" : job.Step)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </BbCardContent>
+    </BbCard>
+
+    <BbCard Class="xl:col-span-2">
+        <BbCardHeader><BbCardTitle>History</BbCardTitle></BbCardHeader>
+        <BbCardContent>
+            <BbTimeline Size="TimelineSize.Small">
+                @foreach (var h in Sample.History)
+                {
+                    <BbTimelineItem IconSize="TimelineSize.Small" Title="@h.Title" Description="@h.Description" Time="@Sample.Ago(h.When)" Status="TimelineStatus.Completed"
+                                    IconColor="@(h.Status == "failed" ? TimelineColor.Destructive : TimelineColor.Primary)" />
+                }
+            </BbTimeline>
+        </BbCardContent>
+    </BbCard>
+</div>
+
+@code {
+    private static readonly string[] RipSteps = ["Read disc", "Pick titles", "Remux", "Subtitles", "Move"];
+    private static readonly string[] RemuxSteps = ["Plan", "Subtitles", "Remux", "Check"];
+}

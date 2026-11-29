@@ -1,0 +1,14 @@
+@* A titled box on the demo pages: what the option is, then the control. *@
+<BbCard>
+    <BbCardHeader>
+        <BbCardTitle>@Title</BbCardTitle>
+        <BbCardDescription>@Description</BbCardDescription>
+    </BbCardHeader>
+    <BbCardContent>@ChildContent</BbCardContent>
+</BbCard>
+
+@code {
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string Description { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

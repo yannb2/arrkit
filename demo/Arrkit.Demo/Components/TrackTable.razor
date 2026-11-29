@@ -1,0 +1,27 @@
+@* The tracks of the sample file, with type icons and Default / Forced flags. *@
+<div class="overflow-x-auto">
+    <table class="w-full text-sm">
+        <thead class="text-left text-xs text-muted-foreground">
+            <tr><th class="py-2 pr-2">#</th><th class="pr-2">Type</th><th class="pr-2">Name</th><th class="pr-2">Flags</th><th>Details</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var t in Sample.Tracks)
+            {
+                <tr class="border-t border-border">
+                    <td class="py-2 pr-2 tabular-nums text-muted-foreground">@t.Index</td>
+                    <td class="pr-2"><span class="flex items-center gap-1.5"><LucideIcon Name="@Icon(t.Type)" Size="15" class="text-muted-foreground" />@t.Type</span></td>
+                    <td class="pr-2 font-medium">@t.Name</td>
+                    <td class="pr-2 whitespace-nowrap">
+                        @if (t.Default) { <BbBadge Variant="BadgeVariant.SoftSuccess">Default</BbBadge> }
+                        @if (t.Forced) { <BbBadge Variant="BadgeVariant.SoftWarning">Forced</BbBadge> }
+                    </td>
+                    <td class="text-muted-foreground">@t.Details</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private static string Icon(string type) => type switch { "Video" => "video", "Audio" => "volume-2", _ => "captions" };
+}
