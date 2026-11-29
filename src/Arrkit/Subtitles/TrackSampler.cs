@@ -111,6 +111,59 @@ public static partial class TrackSampler
     }
 
     /// <summary>
+    /// Every caption of a subtitle track: one ffmpeg run over the whole file (minutes for a remux),
+    /// for exact counts, an empty-track check, or an SDH and commentary check on all captions.
+    /// Picture display sets with nothing on screen (the "clear" after each caption) are left out,
+    /// so a track of only those comes back empty.
+    /// </summary>
+    /// <param name="index">The stream index (ffmpeg's 0:N).</param>
+    public static async Task<SubtitleSample> WholeTrackAsync(string file, int index, string? codec, string workFolder,
+        CancellationToken cancellationToken)
+    {
+        Directory.CreateDirectory(workFolder);
+        var pictures = IsPictures(codec);
+        var output = Path.Combine(workFolder, $"track-{index}{(pictures ? ".sup" : ".srt")}");
+        var arguments = new List<string> { "-v", "error", "-nostdin", "-y", "-i", file, "-map", $"0:{index}" };
+        arguments.AddRange(pictures ? ["-c", "copy", "-f", "sup"] : ["-c:s", "srt", "-f", "srt"]);
+        arguments.Add(output);
+
+        var result = await ToolRunner.RunAsync(Ffmpeg, arguments, TimeSpan.FromHours(2), cancellationToken: cancellationToken);
+        if (!result.Success || !File.Exists(output))
+        {
+            throw new InvalidOperationException(result.NotStarted
+                ? "ffmpeg is not installed."
+                : $"ffmpeg could not read track {index}: {result.LastLine}");
+        }
+
+        try
+        {
+            return pictures
+                ? new SubtitleSample { Pictures = PgsReader.Read(await File.ReadAllBytesAsync(output, cancellationToken)).Where(c => c.Objects.Count > 0).ToList() }
+                : new SubtitleSample { Texts = ParseSrt(await File.ReadAllTextAsync(output, cancellationToken)).Where(c => c.Text.Trim().Length > 0).ToList() };
+        }
+        finally
+        {
+            File.Delete(output);
+        }
+    }
+
+    /// <summary>
+    /// Every caption as text: text tracks as they are, picture tracks through Tesseract (all of
+    /// them, not a sample). <paramref name="progress"/> goes from 0 to 1 while Tesseract reads.
+    /// </summary>
+    public static async Task<List<OcrCaption>> ReadAllAsync(SubtitleSample sample, string? language, string tesseract,
+        string workFolder, Action<double>? progress, CancellationToken cancellationToken)
+    {
+        if (sample.Pictures.Count == 0)
+        {
+            return sample.Texts.Select((c, i) => new OcrCaption(i, c.Start, c.End, false, c.Text, SdhCleaner.Clean(c.Text))).ToList();
+        }
+
+        return await SubtitleOcr.RecogniseAsync(sample.Pictures, tesseract, SubtitleOcr.TesseractLanguage(language), workFolder,
+            progress, cancellationToken);
+    }
+
+    /// <summary>
     /// The captions as the SDH and commentary check reads them: text tracks as they are, picture
     /// tracks through Tesseract in the track's language.
     /// </summary>

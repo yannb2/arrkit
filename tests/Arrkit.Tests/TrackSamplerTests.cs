@@ -128,6 +128,52 @@ public class TrackSamplerTests
     }
 
     [TestMethod]
+    public async Task WholeTrackReadsEveryCaption()
+    {
+        await RequireFfmpeg();
+        var srt = Path.Combine(_folder, "long.srt");
+        var cues = Enumerable.Range(0, 120).Select(i => new SrtCue(TimeSpan.FromSeconds(i * 10), TimeSpan.FromSeconds(i * 10 + 2), $"Line {i}"));
+        await File.WriteAllTextAsync(srt, Srt.Write(cues), Encoding.UTF8);
+        var mkv = Path.Combine(_folder, "long.mkv");
+        await Ffmpeg("-i", srt, "-c:s", "srt", mkv);
+
+        var whole = await TrackSampler.WholeTrackAsync(mkv, 0, "Srt", Path.Combine(_folder, "work"), CancellationToken.None);
+
+        Assert.HasCount(120, whole.Texts);
+        Assert.AreEqual("Line 119", whole.Texts[^1].Text);
+        var read = await TrackSampler.ReadAllAsync(whole, "eng", "tesseract", _folder, null, CancellationToken.None);
+        Assert.HasCount(120, read);
+        Assert.IsEmpty(Directory.GetFiles(Path.Combine(_folder, "work")), "temp file removed");
+    }
+
+    [TestMethod]
+    public async Task WholeTrackOfPictures()
+    {
+        await RequireFfmpeg();
+        var mkv = Path.Combine(_folder, "pgs.mkv");
+        await Ffmpeg("-i", Sup, "-map", "0", "-c", "copy", mkv);
+
+        var whole = await TrackSampler.WholeTrackAsync(mkv, 0, "Pgs", Path.Combine(_folder, "work"), CancellationToken.None);
+
+        Assert.HasCount(PgsReader.Read(Sup).Count(c => c.Objects.Count > 0), whole.Pictures);
+        Assert.IsEmpty(whole.Texts);
+    }
+
+    [TestMethod]
+    public async Task WholeTrackOfAnEmptyTrackIsEmpty()
+    {
+        await RequireFfmpeg();
+        var srt = Path.Combine(_folder, "blank.srt");
+        await File.WriteAllTextAsync(srt, "1\n00:00:01,000 --> 00:00:02,000\n<i></i>\n\n", Encoding.UTF8);
+        var mkv = Path.Combine(_folder, "blank.mkv");
+        await Ffmpeg("-i", srt, "-c:s", "srt", mkv);
+
+        var whole = await TrackSampler.WholeTrackAsync(mkv, 0, "Srt", Path.Combine(_folder, "work"), CancellationToken.None);
+
+        Assert.AreEqual(0, whole.Count);
+    }
+
+    [TestMethod]
     public async Task ListenGivesTwentySecondsOfAac()
     {
         await RequireFfmpeg();
