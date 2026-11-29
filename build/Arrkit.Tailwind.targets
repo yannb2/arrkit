@@ -1,0 +1,47 @@
+<!--
+  Tailwind CSS build for an app on arrkit (apps v2). Import it from the app's .csproj:
+    <Import Project="..\..\arrkit\build\Arrkit.Tailwind.targets" />
+  Before each build it runs the pinned Tailwind standalone binary (no Node needed) on
+  Styles/app.css and writes wwwroot/app.css. The binary is downloaded once from Tailwind's
+  GitHub release into ~/.local/share/arrkit/tailwind/<version>/ (or %LOCALAPPDATA% on Windows).
+  Set TailwindInput / TailwindOutput to change the paths, SkipTailwind=true to skip the step.
+-->
+<Project>
+    <PropertyGroup>
+        <TailwindVersion>4.3.5</TailwindVersion>
+        <TailwindInput Condition="'$(TailwindInput)' == ''">$(MSBuildProjectDirectory)/Styles/app.css</TailwindInput>
+        <TailwindOutput Condition="'$(TailwindOutput)' == ''">$(MSBuildProjectDirectory)/wwwroot/app.css</TailwindOutput>
+        <TailwindDir>$([System.Environment]::GetFolderPath(SpecialFolder.LocalApplicationData))/arrkit/tailwind/$(TailwindVersion)</TailwindDir>
+        <_TailwindArch>$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)</_TailwindArch>
+        <TailwindAsset Condition="$([MSBuild]::IsOSPlatform('Linux')) And '$(_TailwindArch)' == 'Arm64'">tailwindcss-linux-arm64</TailwindAsset>
+        <TailwindAsset Condition="$([MSBuild]::IsOSPlatform('Linux')) And '$(_TailwindArch)' != 'Arm64'">tailwindcss-linux-x64</TailwindAsset>
+        <TailwindAsset Condition="$([MSBuild]::IsOSPlatform('OSX')) And '$(_TailwindArch)' == 'Arm64'">tailwindcss-macos-arm64</TailwindAsset>
+        <TailwindAsset Condition="$([MSBuild]::IsOSPlatform('OSX')) And '$(_TailwindArch)' != 'Arm64'">tailwindcss-macos-x64</TailwindAsset>
+        <TailwindAsset Condition="$([MSBuild]::IsOSPlatform('Windows'))">tailwindcss-windows-x64.exe</TailwindAsset>
+        <TailwindExe>$(TailwindDir)/$(TailwindAsset)</TailwindExe>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- arrkit's own components are part of every app's CSS: a change there rebuilds it too -->
+        <ArrkitTailwindSource Include="$(MSBuildThisFileDirectory)../src/Arrkit/**/*.razor;$(MSBuildThisFileDirectory)../src/Arrkit/Styles/*.css" />
+    </ItemGroup>
+
+    <Target Name="ArrkitTailwind" BeforeTargets="BeforeBuild" Condition="'$(SkipTailwind)' != 'true'"
+            Inputs="$(TailwindInput);@(ArrkitTailwindSource);@(Content->WithMetadataValue('Extension', '.razor'));@(None->WithMetadataValue('Extension', '.razor'))"
+            Outputs="$(TailwindOutput)">
+        <DownloadFile Condition="!Exists('$(TailwindExe)')"
+                      SourceUrl="https://github.com/tailwindlabs/tailwindcss/releases/download/v$(TailwindVersion)/$(TailwindAsset)"
+                      DestinationFolder="$(TailwindDir)" Retries="3" />
+        <Exec Condition="!$([MSBuild]::IsOSPlatform('Windows'))" Command="chmod +x &quot;$(TailwindExe)&quot;" />
+        <Exec Command="&quot;$(TailwindExe)&quot; --input &quot;$(TailwindInput)&quot; --output &quot;$(TailwindOutput)&quot; --minify" />
+    </Target>
+
+    <!-- On a first build the generated file didn't exist when the project was read: add it as content
+         so it is served like any wwwroot file. -->
+    <Target Name="ArrkitTailwindContent" AfterTargets="ArrkitTailwind" Condition="'$(SkipTailwind)' != 'true'">
+        <ItemGroup>
+            <Content Remove="$(TailwindOutput)" />
+            <Content Include="$(TailwindOutput)" />
+        </ItemGroup>
+    </Target>
+</Project>

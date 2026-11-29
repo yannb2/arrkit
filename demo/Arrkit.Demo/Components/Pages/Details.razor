@@ -1,0 +1,113 @@
+@page "/details"
+<PageTitle>File details · arrkit demo</PageTitle>
+
+<BbSectionHeader Title="File details" Description="Two ways to show one file: a full page, or a side panel that slides over a list." Class="mb-4" />
+
+<BbTabs DefaultValue="page">
+    <BbTabsList Class="mb-4">
+        <BbTabsTrigger Value="page" Class="gap-1.5"><LucideIcon Name="file-play" Size="15" /> Full page</BbTabsTrigger>
+        <BbTabsTrigger Value="panel" Class="gap-1.5"><LucideIcon Name="panel-right" Size="15" /> Side panel</BbTabsTrigger>
+    </BbTabsList>
+
+    <BbTabsContent Value="page">
+        <BbBreadcrumb Class="mb-3">
+            <BbBreadcrumbList>
+                <BbBreadcrumbItem><BbBreadcrumbLink Href="/lists">Library</BbBreadcrumbLink></BbBreadcrumbItem>
+                <BbBreadcrumbSeparator />
+                <BbBreadcrumbItem><BbBreadcrumbLink Href="/lists">live-action</BbBreadcrumbLink></BbBreadcrumbItem>
+                <BbBreadcrumbSeparator />
+                <BbBreadcrumbItem><BbBreadcrumbPage>The Glass Harbour (2021)</BbBreadcrumbPage></BbBreadcrumbItem>
+            </BbBreadcrumbList>
+        </BbBreadcrumb>
+
+        <div class="mb-4 flex flex-wrap items-start gap-3">
+            <div class="min-w-0 flex-1">
+                <h2 class="text-xl font-semibold">The Glass Harbour (2021)</h2>
+                <p class="truncate text-sm text-muted-foreground">/movies/live-action/The Glass Harbour (2021)/The Glass Harbour (2021) [BD Remux-2160p][DV HDR10][TrueHD Atmos 7.1][HEVC]-YBRIP.mkv</p>
+                <div class="mt-2 flex flex-wrap gap-1">
+                    <BbBadge>2160p</BbBadge>
+                    <BbBadge Variant="BadgeVariant.Info">DV Profile 7 FEL</BbBadge>
+                    <BbBadge Variant="BadgeVariant.Secondary">HDR10</BbBadge>
+                    <BbBadge Variant="BadgeVariant.Secondary">TrueHD Atmos 7.1</BbBadge>
+                    <BbBadge Variant="BadgeVariant.Outline">Own disc</BbBadge>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <BbButton Variant="ButtonVariant.Outline"><LucideIcon Name="external-link" Size="15" /> Open in Jellyfin</BbButton>
+                <BbButton><LucideIcon Name="play" Size="15" /> Queue a remux</BbButton>
+            </div>
+        </div>
+
+        <div class="grid gap-4 xl:grid-cols-3">
+            <BbCard Class="xl:col-span-1">
+                <BbCardHeader><BbCardTitle>Summary</BbCardTitle></BbCardHeader>
+                <BbCardContent>
+                    <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+                        @foreach (var (k, v) in Summary)
+                        {
+                            <dt class="text-muted-foreground">@k</dt><dd class="min-w-0 truncate">@v</dd>
+                        }
+                    </dl>
+                </BbCardContent>
+            </BbCard>
+
+            <BbCard Class="xl:col-span-2">
+                <BbCardHeader>
+                    <BbCardTitle>Tracks</BbCardTitle>
+                    <BbCardDescription>Names as the shared profile writes them.</BbCardDescription>
+                </BbCardHeader>
+                <BbCardContent>
+                    <TrackTable />
+                </BbCardContent>
+            </BbCard>
+        </div>
+    </BbTabsContent>
+
+    <BbTabsContent Value="panel">
+        <p class="mb-3 text-sm text-muted-foreground">Click a row: the details slide in from the right and the list stays where it was.</p>
+        <div class="ak-list rounded-lg border border-border">
+            @foreach (var f in Sample.Library.Where(f => f.Kind == "Film").Take(10))
+            {
+                <button class="flex w-full items-center gap-3 border-b border-border px-4 py-2 text-left last:border-0 hover:bg-accent" @onclick="() => Open(f)">
+                    <LucideIcon Name="film" Size="16" class="text-muted-foreground" />
+                    <span class="min-w-0 flex-1 truncate">@f.Title (@f.Year)</span>
+                    <span class="text-xs text-muted-foreground">@f.Resolution · @f.Hdr</span>
+                    <span class="w-20 text-right text-sm tabular-nums">@Sample.Size(f.SizeGb)</span>
+                </button>
+            }
+        </div>
+        <BbSheet @bind-Open="_open">
+            <BbSheetContent Side="SheetSide.Right" Class="w-full sm:max-w-xl">
+                <BbSheetHeader>
+                    <BbSheetTitle>@_file?.Title (@_file?.Year)</BbSheetTitle>
+                    <BbSheetDescription>@_file?.Resolution · @_file?.Codec · @_file?.Hdr · @(_file is null ? "" : Sample.Size(_file.SizeGb))</BbSheetDescription>
+                </BbSheetHeader>
+                <div class="overflow-y-auto px-4">
+                    <TrackTable />
+                </div>
+                <BbSheetFooter>
+                    <BbButton><LucideIcon Name="play" Size="15" /> Queue a remux</BbButton>
+                    <BbSheetClose AsChild><BbButton Variant="ButtonVariant.Outline">Close</BbButton></BbSheetClose>
+                </BbSheetFooter>
+            </BbSheetContent>
+        </BbSheet>
+    </BbTabsContent>
+</BbTabs>
+
+@code {
+    private bool _open;
+    private Sample.LibraryFile? _file;
+
+    private void Open(Sample.LibraryFile f)
+    {
+        _file = f;
+        _open = true;
+    }
+
+    private static readonly (string, string)[] Summary =
+    [
+        ("Size", "61.2 GB"), ("Length", "2 h 14 min"), ("Video", "HEVC Main 10, 58.2 Mb/s"), ("Dolby Vision", "Profile 7, FEL, CM v4.0"),
+        ("HDR", "HDR10, MaxCLL 1,000 nits"), ("Audio", "3 tracks"), ("Subtitles", "4 tracks"), ("Source", "Own disc (UHD Blu-ray)"),
+        ("Edition", "Theatrical"), ("Added", "2026-11-28"),
+    ];
+}

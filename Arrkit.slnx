@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="src/Arrkit/Arrkit.csproj" />
   <Project Path="tests/Arrkit.Tests/Arrkit.Tests.csproj" />
+  <Project Path="demo/Arrkit.Demo/Arrkit.Demo.csproj" />
 </Solution>

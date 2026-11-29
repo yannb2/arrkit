@@ -1,0 +1,14 @@
+@* The verdict of a download as a coloured badge: the same colours as v1 (blue done, green active, grey manual). *@
+<BbBadge Variant="@Variant" Class="whitespace-nowrap">@Verdict</BbBadge>
+
+@code {
+    [Parameter] public string Verdict { get; set; } = "";
+
+    private BadgeVariant Variant => Verdict switch
+    {
+        "Seeding done" or "Imported" => BadgeVariant.Info,
+        "Active" => BadgeVariant.Success,
+        "Protected" => BadgeVariant.Outline,
+        _ => BadgeVariant.Secondary,
+    };
+}

@@ -1,0 +1,9 @@
+@namespace Arrkit.Shell
+@if (Current is not null)
+{
+    <span class="flex items-center gap-2 text-sm text-muted-foreground"><LucideIcon Name="@Current.Icon" Size="15" />@Current.Text</span>
+}
+
+@code {
+    [Parameter] public MenuLink? Current { get; set; }
+}

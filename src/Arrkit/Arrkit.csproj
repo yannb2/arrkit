@@ -1,17 +1,28 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
         <IsPackable>false</IsPackable>
         <RootNamespace>Arrkit</RootNamespace>
+        <!-- arrkit pins its own packages (apps v2, decision 3): every app gets these versions through arrkit,
+             including an app that manages its own versions centrally. -->
+        <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
     </PropertyGroup>
 
     <ItemGroup>
         <!-- ILogger for Arrkit.Logging, Blazor for its LogView page (a Razor class library). A framework reference, not a package, so central package
              management (Muxarr) is not involved. Every app using arrkit is an ASP.NET Core app. -->
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- UI kit (apps v2, decision 11): shadcn-style components, prebuilt CSS, Lucide icons -->
+        <PackageReference Include="BlazorBlueprint.Components" Version="4.2.0" />
+        <!-- Data access (apps v2, decision 11): our SQL, mapped by Dapper, on SQLite -->
+        <PackageReference Include="Dapper" Version="2.1.100" />
+        <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
     </ItemGroup>
 
 </Project>

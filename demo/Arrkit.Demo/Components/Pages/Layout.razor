@@ -1,0 +1,87 @@
+@page "/layout"
+@inject ShellState State
+@inject ThemeService Theme
+@inject IJSRuntime JS
+<PageTitle>Layout options · arrkit demo</PageTitle>
+
+<BbSectionHeader Title="Layout options" Description="Change the shell live. Every app gets the same choices from arrkit; the app picks its defaults." Class="mb-6">
+    <Actions>
+        <BbThemeSwitcher ShowDesignOptions="true" Variant="ButtonVariant.Outline" />
+    </Actions>
+</BbSectionHeader>
+
+<div class="grid gap-4 lg:grid-cols-2">
+    <Option Title="Menu" Description="A sidebar on the left (v1), or the pages as pills in a bar across the top.">
+        <BbToggleGroup TValue="ShellNav" Type="ToggleGroupType.Single" Variant="ToggleVariant.Outline" Value="@O.Nav" ValueChanged="@(v => Set(o => o.Nav = v))" Class="justify-start">
+            <BbToggleGroupItem TValue="ShellNav" Value="ShellNav.Sidebar" Class="gap-1.5"><LucideIcon Name="panel-left" Size="16" /> Sidebar</BbToggleGroupItem>
+            <BbToggleGroupItem TValue="ShellNav" Value="ShellNav.TopBar" Class="gap-1.5"><LucideIcon Name="panel-top" Size="16" /> Top bar</BbToggleGroupItem>
+        </BbToggleGroup>
+    </Option>
+
+    <Option Title="Sidebar style" Description="Flush with the edge, a floating card, or the page set into the sidebar as a card.">
+        <BbToggleGroup TValue="SidebarStyle" Type="ToggleGroupType.Single" Variant="ToggleVariant.Outline" Value="@O.Style" ValueChanged="@(v => Set(o => o.Style = v))" Disabled="@(O.Nav != ShellNav.Sidebar)" Class="justify-start">
+            <BbToggleGroupItem TValue="SidebarStyle" Value="SidebarStyle.Sidebar">Sidebar</BbToggleGroupItem>
+            <BbToggleGroupItem TValue="SidebarStyle" Value="SidebarStyle.Floating">Floating</BbToggleGroupItem>
+            <BbToggleGroupItem TValue="SidebarStyle" Value="SidebarStyle.Inset">Inset</BbToggleGroupItem>
+        </BbToggleGroup>
+    </Option>
+
+    <Option Title="Collapsing the sidebar" Description="Click the button left of the page name, or press Ctrl+B. Icons keep a tooltip with the page name.">
+        <BbToggleGroup TValue="SidebarCollapse" Type="ToggleGroupType.Single" Variant="ToggleVariant.Outline" Value="@O.Collapse" ValueChanged="@(v => Set(o => o.Collapse = v))" Disabled="@(O.Nav != ShellNav.Sidebar)" Class="justify-start">
+            <BbToggleGroupItem TValue="SidebarCollapse" Value="SidebarCollapse.Icons">To icons</BbToggleGroupItem>
+            <BbToggleGroupItem TValue="SidebarCollapse" Value="SidebarCollapse.Pills">To pills</BbToggleGroupItem>
+            <BbToggleGroupItem TValue="SidebarCollapse" Value="SidebarCollapse.None">Always open</BbToggleGroupItem>
+        </BbToggleGroup>
+    </Option>
+
+    <Option Title="Look" Description="Classic keeps the v1 navy and Bootstrap blue; New is BlazorBlueprint's neutral greys. Also the palette button in the header.">
+        <BbToggleGroup TValue="Look" Type="ToggleGroupType.Single" Variant="ToggleVariant.Outline" Value="@O.Look" ValueChanged="SetLook" Class="justify-start">
+            <BbToggleGroupItem TValue="Look" Value="Look.Classic" Class="gap-1.5"><LucideIcon Name="palette" Size="16" /> Classic</BbToggleGroupItem>
+            <BbToggleGroupItem TValue="Look" Value="Look.New" Class="gap-1.5"><LucideIcon Name="sparkles" Size="16" /> New</BbToggleGroupItem>
+        </BbToggleGroup>
+    </Option>
+
+    <Option Title="Density" Description="How much space rows, buttons and fields take. Dense fits the most rows in a list.">
+        <BbToggleGroup TValue="ThemeDensity" Type="ToggleGroupType.Single" Variant="ToggleVariant.Outline" Value="@_density" ValueChanged="SetDensity" Class="justify-start">
+            <BbToggleGroupItem TValue="ThemeDensity" Value="ThemeDensity.Dense">Dense</BbToggleGroupItem>
+            <BbToggleGroupItem TValue="ThemeDensity" Value="ThemeDensity.Compact">Compact</BbToggleGroupItem>
+            <BbToggleGroupItem TValue="ThemeDensity" Value="ThemeDensity.Standard">Standard</BbToggleGroupItem>
+            <BbToggleGroupItem TValue="ThemeDensity" Value="ThemeDensity.Spacious">Spacious</BbToggleGroupItem>
+        </BbToggleGroup>
+    </Option>
+
+    <Option Title="Colours, corners and fonts" Description="The palette button above opens BlazorBlueprint's theme picker: grey tone, accent colour, corner radius, font and surface. In the classic look the accent stays Bootstrap blue.">
+        <div class="flex flex-wrap gap-2">
+            <BbButton>Primary</BbButton>
+            <BbButton Variant="ButtonVariant.Secondary">Secondary</BbButton>
+            <BbButton Variant="ButtonVariant.Outline">Outline</BbButton>
+            <BbButton Variant="ButtonVariant.Ghost">Ghost</BbButton>
+            <BbButton Variant="ButtonVariant.Destructive">Delete</BbButton>
+        </div>
+    </Option>
+</div>
+
+@code {
+    private ShellOptions O => State.Options;
+    private ThemeDensity _density = ThemeDensity.Standard;
+
+    private void Set(Action<ShellOptions> change) => State.Update(change);
+
+    private async Task SetLook(Look look)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("arrkit.setLook", look.ToString().ToLowerInvariant());
+            State.Update(o => o.Look = look);
+        }
+        catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+        }
+    }
+
+    private async Task SetDensity(ThemeDensity density)
+    {
+        _density = density;
+        await Theme.SetDesignAsync(new ThemeDesign { Density = density });
+    }
+}

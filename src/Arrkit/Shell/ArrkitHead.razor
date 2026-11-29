@@ -1,0 +1,16 @@
+@* Goes in App.razor's <head>, before the app's own stylesheet:
+     <ArrkitHead />
+     <link rel="stylesheet" href="@Assets["app.css"]" />
+   Loads BlazorBlueprint's CSS and colour themes, arrkit's looks, and the script that applies the
+   saved look before the first paint. *@
+@namespace Arrkit.Shell
+@inject ShellOptions Defaults
+<link rel="stylesheet" href="_content/BlazorBlueprint.Components/blazorblueprint.css" />
+<link rel="stylesheet" href="_content/BlazorBlueprint.Components/css/themes.css" />
+<link rel="stylesheet" href="_content/Arrkit/arrkit.css" />
+@((MarkupString)$"<script src=\"_content/Arrkit/arrkit.js\" data-look=\"{LookName}\"></script>")
+
+@code {
+    // The app's default look (AddArrkitShell), used until the viewer picks one.
+    private string LookName => Defaults.Look.ToString().ToLowerInvariant();
+}

@@ -1,0 +1,156 @@
+@* The shared app layout: menu (sidebar or top bar), header with the page name, look and dark-mode
+   switches, and the page. An app's MainLayout.razor is just:
+     <ArrkitShell App="Info" Menu="Menu">@Body</ArrkitShell> *@
+@namespace Arrkit.Shell
+@implements IDisposable
+@inject ShellState State
+@inject NavigationManager Nav
+
+@if (O.Nav == ShellNav.Sidebar)
+{
+    <BbSidebarProvider DefaultOpen="true" Variant="@Variant" CollapsedMode="@CollapsedMode">
+        <BbSidebar Collapsible="@(O.Collapse != SidebarCollapse.None)">
+            <BbSidebarHeader>
+                <BbSidebarMenu>
+                    <BbSidebarMenuItem>
+                        <BbSidebarMenuButton Size="SidebarMenuButtonSize.Large" Href="/" Match="NavLinkMatch.All" IsActive="false" Tooltip="@App.Name">
+                            <AppLogo App="App" />
+                            <div class="grid flex-1 text-left leading-tight">
+                                <span class="truncate font-semibold">@App.Name</span>
+                                <span class="truncate text-xs opacity-60">v@(App.Version)</span>
+                            </div>
+                        </BbSidebarMenuButton>
+                    </BbSidebarMenuItem>
+                </BbSidebarMenu>
+            </BbSidebarHeader>
+            <BbSidebarContent>
+                @foreach (var group in Groups)
+                {
+                    <BbSidebarGroup>
+                        @if (group.Label is not null)
+                        {
+                            <BbSidebarGroupLabel>@group.Label</BbSidebarGroupLabel>
+                        }
+                        <BbSidebarGroupContent>
+                            <BbSidebarMenu>
+                                @foreach (var link in group.Links)
+                                {
+                                    <BbSidebarMenuItem>
+                                        <BbSidebarMenuButton Href="@link.Href" Match="@link.Match" Tooltip="@link.Text">
+                                            <LucideIcon Name="@link.Icon" Size="16" />
+                                            <span>@link.Text</span>
+                                        </BbSidebarMenuButton>
+                                        @if (link.Count?.Invoke() is int count and > 0)
+                                        {
+                                            <BbSidebarMenuBadge>@count</BbSidebarMenuBadge>
+                                        }
+                                    </BbSidebarMenuItem>
+                                }
+                            </BbSidebarMenu>
+                        </BbSidebarGroupContent>
+                    </BbSidebarGroup>
+                }
+            </BbSidebarContent>
+            @if (Footer is not null)
+            {
+                <BbSidebarFooter>@Footer</BbSidebarFooter>
+            }
+            @if (O.Collapse != SidebarCollapse.None)
+            {
+                <BbSidebarRail />
+            }
+        </BbSidebar>
+        <BbSidebarInset Class="min-w-0">
+            <header class="flex h-14 shrink-0 items-center gap-2 border-b border-border px-4">
+                @if (O.Collapse != SidebarCollapse.None)
+                {
+                    <BbSidebarTrigger Class="text-foreground" />
+                    <BbSeparator Orientation="SeparatorOrientation.Vertical" Class="mr-1 h-4" />
+                }
+                <PageName Current="Current" />
+                <HeaderEnd Content="HeaderContent" />
+            </header>
+            <main class="min-w-0 flex-1 p-4 md:p-6">@ChildContent</main>
+        </BbSidebarInset>
+    </BbSidebarProvider>
+}
+else
+{
+    <div class="flex min-h-svh flex-col bg-background">
+        <header class="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-4 border-b border-border bg-sidebar px-4 text-sidebar-foreground">
+            <a href="/" class="flex items-center gap-2 font-semibold">
+                <AppLogo App="App" />
+                <span>@App.Name</span>
+            </a>
+            <nav aria-label="Pages" class="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+                @foreach (var link in Links)
+                {
+                    <NavLink href="@link.Href" Match="@link.Match" title="@link.Text"
+                             class="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                             ActiveClass="!bg-sidebar-accent !text-sidebar-accent-foreground font-medium">
+                        <LucideIcon Name="@link.Icon" Size="16" />
+                        <span>@link.Text</span>
+                        @if (link.Count?.Invoke() is int count and > 0)
+                        {
+                            <BbBadge Class="h-5 min-w-5 px-1">@count</BbBadge>
+                        }
+                    </NavLink>
+                }
+            </nav>
+            <HeaderEnd Content="HeaderContent" />
+        </header>
+        <main class="mx-auto w-full min-w-0 max-w-screen-2xl flex-1 p-4 md:p-6">@ChildContent</main>
+        @if (Footer is not null)
+        {
+            <footer class="border-t border-border px-4 py-2">@Footer</footer>
+        }
+    </div>
+}
+<BbPortalHost />
+<BbToastProvider />
+<BbDialogProvider />
+
+@code {
+    [Parameter, EditorRequired] public AppInfo App { get; set; } = default!;
+
+    /// <summary>The app's menu: links and group headings, in order.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<MenuEntry> Menu { get; set; } = [];
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Extra controls at the right of the header, before the look and dark-mode switches.</summary>
+    [Parameter] public RenderFragment? HeaderContent { get; set; }
+
+    /// <summary>Bottom of the sidebar (or page in the top-bar layout): connection status, etc.</summary>
+    [Parameter] public RenderFragment? Footer { get; set; }
+
+    private ShellOptions O => State.Options;
+    private IReadOnlyList<MenuGroup> Groups => Arrkit.Shell.Menu.Groups(Menu);
+    private IEnumerable<MenuLink> Links => Groups.SelectMany(g => g.Links);
+    private MenuLink? Current => Arrkit.Shell.Menu.Current(Menu, Nav.ToBaseRelativePath(Nav.Uri));
+
+    private SidebarVariant Variant => O.Style switch
+    {
+        SidebarStyle.Floating => SidebarVariant.Floating,
+        SidebarStyle.Inset => SidebarVariant.Inset,
+        _ => SidebarVariant.Sidebar,
+    };
+
+    private SidebarCollapsedMode CollapsedMode => O.Collapse == SidebarCollapse.Pills ? SidebarCollapsedMode.Pill : SidebarCollapsedMode.Icon;
+
+    protected override void OnInitialized()
+    {
+        State.Changed += Refresh;
+        Nav.LocationChanged += OnLocationChanged;
+    }
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => Refresh();
+
+    public void Dispose()
+    {
+        State.Changed -= Refresh;
+        Nav.LocationChanged -= OnLocationChanged;
+    }
+}

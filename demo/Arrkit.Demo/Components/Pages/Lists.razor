@@ -1,0 +1,151 @@
+@page "/lists"
+<PageTitle>Lists · arrkit demo</PageTitle>
+
+<BbSectionHeader Title="Lists" Description="Three ways to show many things: a table with filters, a big grid for thousands of rows, and cards." Class="mb-4" />
+
+<BbTabs DefaultValue="table">
+    <BbTabsList Class="mb-4">
+        <BbTabsTrigger Value="table" Class="gap-1.5"><LucideIcon Name="table-2" Size="15" /> Table (Downloads)</BbTabsTrigger>
+        <BbTabsTrigger Value="grid" Class="gap-1.5"><LucideIcon Name="rows-3" Size="15" /> Big grid (Library, 5,000 rows)</BbTabsTrigger>
+        <BbTabsTrigger Value="cards" Class="gap-1.5"><LucideIcon Name="layout-grid" Size="15" /> Cards</BbTabsTrigger>
+    </BbTabsList>
+
+    <BbTabsContent Value="table">
+        <div class="mb-3 flex flex-wrap items-center gap-2">
+            <BbToggleGroup TValue="string" Type="ToggleGroupType.Single" Variant="ToggleVariant.Outline" Value="@_view" ValueChanged="@(v => _view = v ?? "all")" Class="justify-start">
+                <BbToggleGroupItem TValue="string" Value="@("all")">All</BbToggleGroupItem>
+                <BbToggleGroupItem TValue="string" Value="@("review")">To review</BbToggleGroupItem>
+                <BbToggleGroupItem TValue="string" Value="@("active")">Active</BbToggleGroupItem>
+                <BbToggleGroupItem TValue="string" Value="@("done")">Seeding done</BbToggleGroupItem>
+            </BbToggleGroup>
+            <BbInputGroup Class="w-64">
+                <BbInputGroupAddon><LucideIcon Name="search" Size="15" /></BbInputGroupAddon>
+                <BbInputGroupInput Placeholder="Search names" @bind-Value="_search" UpdateTiming="UpdateTiming.Immediate" />
+            </BbInputGroup>
+            <span class="ml-auto text-sm text-muted-foreground tabular-nums">@Shown.Count() items, @Sample.Size(Shown.Sum(d => d.SizeGb))</span>
+            <BbButton Variant="ButtonVariant.Outline" Disabled="@(_selected.Count == 0)" OnClick="@(() => Toasts.Success($"{_selected.Count} items would be removed", "This is the demo: nothing was touched."))">
+                <LucideIcon Name="trash-2" Size="15" /> Remove @(_selected.Count > 0 ? _selected.Count.ToString() : "")
+            </BbButton>
+        </div>
+        <BbDataTable TData="Sample.Download" Data="Shown" SelectionMode="DataTableSelectionMode.Multiple" SelectedItems="_selected"
+                     SelectedItemsChanged="@(s => _selected = s)" ShowToolbar="false" ShowPagination="false" InitialPageSize="100" Class="ak-list">
+            <Columns>
+                <BbDataTableColumn TData="Sample.Download" TValue="string" Property="d => d.Name" Header="Name" Sortable="true">
+                    <CellTemplate>
+                        <div class="flex items-center gap-2">
+                            <LucideIcon Name="@(context.Folder ? "folder" : "file")" Size="16" class="shrink-0 text-muted-foreground" />
+                            <div class="min-w-0">
+                                <a href="/details" class="ak-link">@context.Name</a>
+                                <div class="text-xs text-muted-foreground">@context.Where</div>
+                            </div>
+                        </div>
+                    </CellTemplate>
+                </BbDataTableColumn>
+                <BbDataTableColumn TData="Sample.Download" TValue="string" Property="d => d.Verdict" Header="Verdict" Sortable="true">
+                    <CellTemplate><VerdictBadge Verdict="@context.Verdict" /></CellTemplate>
+                </BbDataTableColumn>
+                <BbDataTableColumn TData="Sample.Download" TValue="string" Property="d => d.Client" Header="Client" Sortable="true" CellClass="whitespace-nowrap" />
+                <BbDataTableColumn TData="Sample.Download" TValue="string" Property="d => d.Arr" Header="Arr" Sortable="true" />
+                <BbDataTableColumn TData="Sample.Download" TValue="int" Property="d => d.SeededHours ?? -1" Header="Seeding" Sortable="true">
+                    <CellTemplate>
+                        @if (context.SeededHours is int h)
+                        {
+                            <div class="w-28">
+                                <div class="mb-1 text-xs tabular-nums">@h h / 72 h</div>
+                                <BbProgress Value="@(h * 100.0 / 72)" Class="h-1.5" IndicatorClass="@(h >= 72 ? "bg-emerald-500" : null)" />
+                            </div>
+                        }
+                    </CellTemplate>
+                </BbDataTableColumn>
+                <BbDataTableColumn TData="Sample.Download" TValue="double" Property="d => d.SizeGb" Header="Size" Sortable="true" CellClass="whitespace-nowrap text-right tabular-nums" HeaderClass="text-right">
+                    <CellTemplate>@Sample.Size(context.SizeGb)</CellTemplate>
+                </BbDataTableColumn>
+                <BbDataTableColumn TData="Sample.Download" TValue="DateTime" Property="d => d.Changed" Header="Changed" Sortable="true" CellClass="whitespace-nowrap">
+                    <CellTemplate>@Sample.Ago(context.Changed)</CellTemplate>
+                </BbDataTableColumn>
+                <BbDataTableColumn TData="Sample.Download" TValue="string" Property="d => d.Leaves" Header="Leaves" Sortable="true" CellClass="whitespace-nowrap" />
+                <BbDataTableColumn TData="Sample.Download" TValue="string" Property="d => d.Name" Header="" Width="3rem">
+                    <CellTemplate><RowMenu /></CellTemplate>
+                </BbDataTableColumn>
+            </Columns>
+            <EmptyTemplate>
+                <BbEmpty Title="Nothing here" Description="No download matches these filters." Size="EmptySize.Small">
+                    <Icon><LucideIcon Name="folder-open" Size="22" /></Icon>
+                </BbEmpty>
+            </EmptyTemplate>
+        </BbDataTable>
+    </BbTabsContent>
+
+    <BbTabsContent Value="grid">
+        <p class="mb-3 text-sm text-muted-foreground">
+            Only the rows on screen are drawn, so 5,000 (or 50,000) stay fast. Drag column edges to resize, drag headers to reorder,
+            hide columns from the column menu, filter with the bar, and group by a column.
+        </p>
+        <BbDataGrid TData="Sample.LibraryFile" Items="Sample.Library" Virtualize="true" VirtualScrollHeight="620px" StickyHeader="true"
+                    ShowSearch="true" SearchPlaceholder="Search titles" ShowFilterBar="true" Resizable="true" Reorderable="true"
+                    SelectionMode="DataTableSelectionMode.Multiple" Class="ak-list">
+            <Columns>
+                <BbDataGridSelectColumn TData="Sample.LibraryFile" />
+                <BbDataGridPropertyColumn TData="Sample.LibraryFile" TProp="string" Property="f => f.Title" Title="Title" Sortable="true" Width="280px" />
+                <BbDataGridPropertyColumn TData="Sample.LibraryFile" TProp="int" Property="f => f.Year" Title="Year" Sortable="true" Width="80px" />
+                <BbDataGridPropertyColumn TData="Sample.LibraryFile" TProp="string" Property="f => f.Kind" Title="Kind" Sortable="true" Groupable="true" Hideable="true" Width="100px" />
+                <BbDataGridPropertyColumn TData="Sample.LibraryFile" TProp="string" Property="f => f.Category" Title="Category" Sortable="true" Groupable="true" Hideable="true" Width="120px" />
+                <BbDataGridPropertyColumn TData="Sample.LibraryFile" TProp="string" Property="f => f.Resolution" Title="Resolution" Sortable="true" Groupable="true" Hideable="true" Width="110px" />
+                <BbDataGridPropertyColumn TData="Sample.LibraryFile" TProp="string" Property="f => f.Codec" Title="Codec" Sortable="true" Groupable="true" Hideable="true" Width="90px" />
+                <BbDataGridPropertyColumn TData="Sample.LibraryFile" TProp="string" Property="f => f.Hdr" Title="HDR" Sortable="true" Groupable="true" Hideable="true" Width="130px" />
+                <BbDataGridPropertyColumn TData="Sample.LibraryFile" TProp="string" Property="f => f.Audio" Title="Audio" Sortable="true" Hideable="true" Width="170px" />
+                <BbDataGridPropertyColumn TData="Sample.LibraryFile" TProp="double" Property="f => f.SizeGb" Title="Size (GB)" Sortable="true" Format="0.00" Hideable="true" Width="100px" />
+                <BbDataGridPropertyColumn TData="Sample.LibraryFile" TProp="DateTime" Property="f => f.Added" Title="Added" Sortable="true" Format="yyyy-MM-dd" Hideable="true" Width="110px" />
+            </Columns>
+        </BbDataGrid>
+    </BbTabsContent>
+
+    <BbTabsContent Value="cards">
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+            @foreach (var f in Sample.Library.Where(f => f.Kind == "Film").Take(12))
+            {
+                <BbCard Class="overflow-hidden pt-0">
+                    <div class="flex h-28 items-end bg-gradient-to-br @Gradient(f.Id) p-3">
+                        <span class="rounded bg-black/40 px-2 py-0.5 text-xs text-white">@f.Resolution · @f.Hdr</span>
+                    </div>
+                    <BbCardHeader>
+                        <BbCardTitle Class="text-base">@f.Title</BbCardTitle>
+                        <BbCardDescription>@f.Year · @f.Category · @Sample.Size(f.SizeGb)</BbCardDescription>
+                    </BbCardHeader>
+                    <BbCardContent Class="flex flex-wrap gap-1">
+                        <BbBadge Variant="BadgeVariant.Secondary">@f.Codec</BbBadge>
+                        <BbBadge Variant="BadgeVariant.Secondary">@f.Audio</BbBadge>
+                        <BbBadge Variant="BadgeVariant.Outline">@f.Languages</BbBadge>
+                    </BbCardContent>
+                </BbCard>
+            }
+        </div>
+    </BbTabsContent>
+</BbTabs>
+
+@code {
+    [Inject] private ToastService Toasts { get; set; } = default!;
+
+    private string _view = "all";
+    private string? _search;
+    private IReadOnlyCollection<Sample.Download> _selected = [];
+
+    private IEnumerable<Sample.Download> Shown => Sample.Downloads
+        .Where(d => _view switch
+        {
+            "review" => d.Verdict == "Manual",
+            "active" => d.Verdict == "Active",
+            "done" => d.Verdict == "Seeding done",
+            _ => true,
+        })
+        .Where(d => string.IsNullOrWhiteSpace(_search) || d.Name.Contains(_search, StringComparison.OrdinalIgnoreCase));
+
+    private static string Gradient(int id) => (id % 5) switch
+    {
+        0 => "from-sky-600 to-indigo-800",
+        1 => "from-emerald-600 to-teal-900",
+        2 => "from-amber-500 to-rose-800",
+        3 => "from-fuchsia-600 to-purple-900",
+        _ => "from-slate-500 to-slate-800",
+    };
+}

@@ -1,0 +1,78 @@
+@page "/settings"
+@inject ToastService Toasts
+<PageTitle>Settings · arrkit demo</PageTitle>
+
+<BbSectionHeader Title="Settings" Description="The same settings in three layouts. Pick one for all the apps." Class="mb-4" />
+
+<BbToggleGroup TValue="string" Type="ToggleGroupType.Single" Variant="ToggleVariant.Outline" Value="@_layout" ValueChanged="@(v => _layout = v ?? "tabs")" Class="mb-6 justify-start">
+    <BbToggleGroupItem TValue="string" Value="@("tabs")" Class="gap-1.5"><LucideIcon Name="panel-top" Size="15" /> Tabs on top</BbToggleGroupItem>
+    <BbToggleGroupItem TValue="string" Value="@("side")" Class="gap-1.5"><LucideIcon Name="panel-left" Size="15" /> Sections on the side</BbToggleGroupItem>
+    <BbToggleGroupItem TValue="string" Value="@("page")" Class="gap-1.5"><LucideIcon Name="rows-3" Size="15" /> One long page</BbToggleGroupItem>
+</BbToggleGroup>
+
+@switch (_layout)
+{
+    case "tabs":
+        <BbTabs DefaultValue="general" Class="max-w-4xl">
+            <BbTabsList>
+                @foreach (var s in SettingsFields.Sections)
+                {
+                    <BbTabsTrigger Value="@s.Key" Class="gap-1.5"><LucideIcon Name="@s.Icon" Size="15" /> @s.Title</BbTabsTrigger>
+                }
+            </BbTabsList>
+            @foreach (var s in SettingsFields.Sections)
+            {
+                <BbTabsContent Value="@s.Key">
+                    <BbCard Class="mt-4">
+                        <BbCardHeader><BbCardTitle>@s.Title</BbCardTitle><BbCardDescription>@s.Description</BbCardDescription></BbCardHeader>
+                        <BbCardContent><SettingsFields Section="@s.Key" /></BbCardContent>
+                        <BbCardFooter Class="justify-end"><SaveButton /></BbCardFooter>
+                    </BbCard>
+                </BbTabsContent>
+            }
+        </BbTabs>
+        break;
+
+    case "side":
+        <div class="flex max-w-5xl flex-col gap-6 md:flex-row">
+            <nav class="flex shrink-0 gap-1 md:w-56 md:flex-col">
+                @foreach (var s in SettingsFields.Sections)
+                {
+                    <BbButton Variant="@(_section == s.Key ? ButtonVariant.Secondary : ButtonVariant.Ghost)" Class="justify-start" OnClick="@(() => _section = s.Key)">
+                        <LucideIcon Name="@s.Icon" Size="15" /> @s.Title
+                    </BbButton>
+                }
+            </nav>
+            <div class="min-w-0 flex-1">
+                <h3 class="text-lg font-semibold">@Current.Title</h3>
+                <p class="mb-4 text-sm text-muted-foreground">@Current.Description</p>
+                <BbSeparator Class="mb-6" />
+                <SettingsFields Section="@_section" />
+                <div class="mt-6 flex justify-end"><SaveButton /></div>
+            </div>
+        </div>
+        break;
+
+    default:
+        <div class="max-w-3xl space-y-6 pb-20">
+            @foreach (var s in SettingsFields.Sections)
+            {
+                <BbCard>
+                    <BbCardHeader><BbCardTitle>@s.Title</BbCardTitle><BbCardDescription>@s.Description</BbCardDescription></BbCardHeader>
+                    <BbCardContent><SettingsFields Section="@s.Key" /></BbCardContent>
+                </BbCard>
+            }
+        </div>
+        <div class="sticky bottom-0 -mx-4 flex items-center justify-end gap-3 border-t border-border bg-background/90 px-4 py-3 backdrop-blur md:-mx-6 md:px-6">
+            <span class="text-sm text-muted-foreground">2 unsaved changes</span>
+            <BbButton Variant="ButtonVariant.Outline">Discard</BbButton>
+            <SaveButton />
+        </div>
+        break;
+}
+
+@code {
+    private string _layout = "tabs";
+    private string _section = "general";
+    private (string Key, string Title, string Icon, string Description) Current => SettingsFields.Sections.First(s => s.Key == _section);
+}

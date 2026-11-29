@@ -1,0 +1,29 @@
+@inherits LayoutComponentBase
+
+<ArrkitShell App="Info" Menu="Menu">
+    <Footer>
+        <div class="flex items-center gap-2 px-2 text-xs opacity-70">
+            <span class="size-2 shrink-0 rounded-full bg-emerald-500"></span>
+            <span class="truncate group-data-[collapsible=icon]:hidden">Sample data, nothing is real</span>
+        </div>
+    </Footer>
+    <ChildContent>@Body</ChildContent>
+</ArrkitShell>
+
+@code {
+    private static readonly AppInfo Info = new("arrkit demo", "blocks", "2.0.0-demo");
+
+    private static readonly IReadOnlyList<MenuEntry> Menu =
+    [
+        new MenuLink("Overview", "/", "gauge") { Match = NavLinkMatch.All },
+        new MenuLink("Layout options", "/layout", "layout-template"),
+        new MenuHeading("Pages"),
+        new MenuLink("Lists", "/lists", "table-2") { Count = () => Sample.Downloads.Count(d => d.Verdict == "Manual") },
+        new MenuLink("File details", "/details", "file-play"),
+        new MenuLink("Jobs", "/jobs", "list-checks") { Count = () => Sample.Jobs.Count(j => j.Progress < 100) },
+        new MenuLink("Settings", "/settings", "settings"),
+        new MenuHeading("Pieces"),
+        new MenuLink("Dialogs and messages", "/feedback", "message-square"),
+        new MenuLink("Forms", "/forms", "text-cursor-input"),
+    ];
+}

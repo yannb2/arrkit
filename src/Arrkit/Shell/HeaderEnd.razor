@@ -1,0 +1,10 @@
+@namespace Arrkit.Shell
+<div class="ml-auto flex items-center gap-1">
+    @Content
+    <LookToggle />
+    <BbDarkModeToggle Variant="ButtonVariant.Ghost" />
+</div>
+
+@code {
+    [Parameter] public RenderFragment? Content { get; set; }
+}

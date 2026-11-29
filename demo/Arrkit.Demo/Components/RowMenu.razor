@@ -1,0 +1,15 @@
+@* The "..." menu at the end of a row. *@
+@inject ToastService Toasts
+<BbDropdownMenu>
+    <BbDropdownMenuTrigger AsChild>
+        <BbButton Variant="ButtonVariant.Ghost" Size="ButtonSize.IconSmall" AriaLabel="More"><LucideIcon Name="ellipsis-vertical" Size="16" /></BbButton>
+    </BbDropdownMenuTrigger>
+    <BbDropdownMenuContent Align="PopoverAlign.End">
+        <BbDropdownMenuLabel>Actions</BbDropdownMenuLabel>
+        <BbDropdownMenuItem Href="/details"><Icon><LucideIcon Name="file-play" Size="15" /></Icon><ChildContent>Open details</ChildContent></BbDropdownMenuItem>
+        <BbDropdownMenuItem OnClick="@(() => Toasts.Info("Copied as extras", "Demo only."))"><Icon><LucideIcon Name="copy" Size="15" /></Icon><ChildContent>Copy as extras</ChildContent></BbDropdownMenuItem>
+        <BbDropdownMenuItem OnClick="@(() => Toasts.Info("Sent to Remuxarr", "Demo only."))"><Icon><LucideIcon Name="external-link" Size="15" /></Icon><ChildContent>Open in Remuxarr</ChildContent></BbDropdownMenuItem>
+        <BbDropdownMenuSeparator />
+        <BbDropdownMenuItem Class="text-destructive" OnClick="@(() => Toasts.Error("Removed", "Demo only: nothing was removed."))"><Icon><LucideIcon Name="trash-2" Size="15" /></Icon><ChildContent>Remove</ChildContent></BbDropdownMenuItem>
+    </BbDropdownMenuContent>
+</BbDropdownMenu>

@@ -1,0 +1,146 @@
+@page "/feedback"
+@inject ToastService Toasts
+@inject DialogService Dialogs
+<PageTitle>Dialogs and messages · arrkit demo</PageTitle>
+
+<BbSectionHeader Title="Dialogs and messages" Description="How the apps tell you things and ask before doing something." Class="mb-6" />
+
+<div class="grid gap-4 lg:grid-cols-2">
+    <Option Title="Toasts" Description="Short messages in a corner that go away by themselves. Replace v1's own ToastHost and Blazored.Toast.">
+        <div class="flex flex-wrap gap-2">
+            <BbButton Variant="ButtonVariant.Outline" OnClick="@(() => Toasts.Success("Rip finished", "The Glass Harbour (2021), 61.2 GB"))">Success</BbButton>
+            <BbButton Variant="ButtonVariant.Outline" OnClick="@(() => Toasts.Info("Scan started", "Next scan in 15 minutes"))">Info</BbButton>
+            <BbButton Variant="ButtonVariant.Outline" OnClick="@(() => Toasts.Warning("Disc is dirty", "3 read retries on title 00800"))">Warning</BbButton>
+            <BbButton Variant="ButtonVariant.Outline" OnClick="@(() => Toasts.Error("Sonarr didn't answer", "Connection refused on 10.1.72.11:8989"))">Error</BbButton>
+            <BbButton Variant="ButtonVariant.Outline" OnClick="WithAction">With an Undo button</BbButton>
+        </div>
+    </Option>
+
+    <Option Title="Asking first" Description="A confirm box before anything that can't be undone, with the red button for deletes.">
+        <div class="flex flex-wrap items-center gap-2">
+            <BbButton Variant="ButtonVariant.Destructive" OnClick="ConfirmDelete"><LucideIcon Name="trash-2" Size="15" /> Remove 3 downloads</BbButton>
+            <BbAlertDialog>
+                <BbAlertDialogTrigger AsChild>
+                    <BbButton Variant="ButtonVariant.Outline">Replace the file</BbButton>
+                </BbAlertDialogTrigger>
+                <BbAlertDialogContent>
+                    <BbAlertDialogHeader>
+                        <BbAlertDialogTitle>Replace the file in the library?</BbAlertDialogTitle>
+                        <BbAlertDialogDescription>The old file goes to the recycle bin for 30 days.</BbAlertDialogDescription>
+                    </BbAlertDialogHeader>
+                    <BbAlertDialogFooter>
+                        <BbAlertDialogCancel>Keep the old one</BbAlertDialogCancel>
+                        <BbAlertDialogAction>Replace</BbAlertDialogAction>
+                    </BbAlertDialogFooter>
+                </BbAlertDialogContent>
+            </BbAlertDialog>
+            <span class="text-sm text-muted-foreground">@_answer</span>
+        </div>
+    </Option>
+
+    <Option Title="A dialog with a form" Description="For short edits that don't need their own page.">
+        <BbDialog>
+            <BbDialogTrigger AsChild>
+                <BbButton><LucideIcon Name="plus" Size="15" /> Add a codec name</BbButton>
+            </BbDialogTrigger>
+            <BbDialogContent Class="sm:max-w-md">
+                <BbDialogHeader>
+                    <BbDialogTitle>Add a codec name</BbDialogTitle>
+                    <BbDialogDescription>Used in file and track names by every app.</BbDialogDescription>
+                </BbDialogHeader>
+                <BbFieldGroup>
+                    <BbField><BbFieldLabel>Codec as MediaInfo reports it</BbFieldLabel><BbInput Placeholder="E-AC-3 JOC" /></BbField>
+                    <BbField><BbFieldLabel>Name in our files</BbFieldLabel><BbInput Placeholder="E-AC-3 Atmos" /></BbField>
+                </BbFieldGroup>
+                <BbDialogFooter>
+                    <BbDialogClose AsChild><BbButton Variant="ButtonVariant.Outline">Cancel</BbButton></BbDialogClose>
+                    <BbDialogClose AsChild><BbButton OnClick="@(() => Toasts.Success("Codec name added", "Demo only."))">Add</BbButton></BbDialogClose>
+                </BbDialogFooter>
+            </BbDialogContent>
+        </BbDialog>
+    </Option>
+
+    <Option Title="Command palette" Description="Press Ctrl+K anywhere on this page (or click) to jump to a page or run an action by typing.">
+        <BbButton Variant="ButtonVariant.Outline" OnClick="@(() => _palette = true)" Class="w-80 justify-between whitespace-nowrap text-muted-foreground">
+            <span class="flex items-center gap-2"><LucideIcon Name="search" Size="15" /> Search pages and actions</span>
+            <BbKbd Class="whitespace-nowrap">Ctrl K</BbKbd>
+        </BbButton>
+        <BbCommandDialog @bind-Open="_palette" Shortcut="Ctrl+K">
+            <BbCommandInput Placeholder="Type a page or an action..." />
+            <BbCommandList>
+                <BbCommandEmpty>Nothing found.</BbCommandEmpty>
+                <BbCommandGroup Heading="Pages">
+                    <BbCommandItem Value="lists" OnSelect="@(() => Nav.NavigateTo("/lists"))"><Icon><LucideIcon Name="table-2" Size="15" /></Icon><ChildContent>Lists</ChildContent></BbCommandItem>
+                    <BbCommandItem Value="jobs" OnSelect="@(() => Nav.NavigateTo("/jobs"))"><Icon><LucideIcon Name="list-checks" Size="15" /></Icon><ChildContent>Jobs</ChildContent></BbCommandItem>
+                    <BbCommandItem Value="settings" OnSelect="@(() => Nav.NavigateTo("/settings"))"><Icon><LucideIcon Name="settings" Size="15" /></Icon><ChildContent>Settings</ChildContent></BbCommandItem>
+                </BbCommandGroup>
+                <BbCommandSeparator />
+                <BbCommandGroup Heading="Actions">
+                    <BbCommandItem Value="scan" OnSelect="@(() => Toasts.Info("Scan started", "Demo only."))"><Icon><LucideIcon Name="refresh-cw" Size="15" /></Icon><ChildContent>Scan now</ChildContent></BbCommandItem>
+                    <BbCommandItem Value="pause" OnSelect="@(() => Toasts.Info("All jobs paused", "Demo only."))"><Icon><LucideIcon Name="pause" Size="15" /></Icon><ChildContent>Pause all jobs</ChildContent></BbCommandItem>
+                </BbCommandGroup>
+            </BbCommandList>
+        </BbCommandDialog>
+    </Option>
+
+    <Option Title="Messages on the page" Description="For things that stay true until fixed.">
+        <div class="space-y-3">
+            <BbAlert Variant="AlertVariant.Info"><Icon><LucideIcon Name="info" Size="16" /></Icon><ChildContent><BbAlertTitle>MakeMKV beta key</BbAlertTitle><BbAlertDescription>Valid until 2027-01-31.</BbAlertDescription></ChildContent></BbAlert>
+            <BbAlert Variant="AlertVariant.Warning"><Icon><LucideIcon Name="triangle-alert" Size="16" /></Icon><ChildContent><BbAlertTitle>Disk almost full</BbAlertTitle><BbAlertDescription>bulk-01 has 13 TB left (10%).</BbAlertDescription></ChildContent></BbAlert>
+            <BbAlert Variant="AlertVariant.Danger" Dismissible="true"><Icon><LucideIcon Name="circle-alert" Size="16" /></Icon><ChildContent><BbAlertTitle>Jellyfin is unreachable</BbAlertTitle><BbAlertDescription>Library scans are queued until it answers.</BbAlertDescription></ChildContent></BbAlert>
+            <BbAlert Variant="AlertVariant.Success"><Icon><LucideIcon Name="circle-check" Size="16" /></Icon><ChildContent><BbAlertTitle>All tools found</BbAlertTitle><BbAlertDescription>FFmpeg 9.0, MediaInfo 26.10, mkvmerge 97.</BbAlertDescription></ChildContent></BbAlert>
+        </div>
+    </Option>
+
+    <Option Title="Loading, empty, busy" Description="Placeholders while data loads, an empty state, spinners and tooltips.">
+        <div class="grid gap-4 sm:grid-cols-2">
+            <div class="space-y-2">
+                <BbSkeleton Class="h-4 w-3/4" />
+                <BbSkeleton Class="h-4 w-1/2" />
+                <BbSkeleton Class="h-24 w-full" />
+            </div>
+            <BbEmpty Title="No jobs" Description="Insert a disc or queue a remux." Size="EmptySize.Small">
+                <Icon><LucideIcon Name="disc-3" Size="22" /></Icon>
+            </BbEmpty>
+            <div class="flex items-center gap-3">
+                <BbSpinner Size="SpinnerSize.Small" /><BbSpinner /><BbSpinner Size="SpinnerSize.Large" />
+                <BbButton Loading="true" LoadingText="Testing...">Test</BbButton>
+            </div>
+            <div class="flex items-center gap-2">
+                <BbTooltip>
+                    <BbTooltipTrigger AsChild><BbButton Variant="ButtonVariant.Outline" Size="ButtonSize.Icon" AriaLabel="Help"><LucideIcon Name="info" Size="16" /></BbButton></BbTooltipTrigger>
+                    <BbTooltipContent>Tooltips explain icons and short labels</BbTooltipContent>
+                </BbTooltip>
+                <BbPopover>
+                    <BbPopoverTrigger AsChild><BbButton Variant="ButtonVariant.Outline">Popover</BbButton></BbPopoverTrigger>
+                    <BbPopoverContent Class="w-72">
+                        <p class="mb-1 font-medium">Why was this skipped?</p>
+                        <p class="text-sm text-muted-foreground">The file is still seeding (52 of 72 hours), so nothing removes it yet.</p>
+                    </BbPopoverContent>
+                </BbPopover>
+            </div>
+        </div>
+    </Option>
+</div>
+
+@code {
+    [Inject] private NavigationManager Nav { get; set; } = default!;
+
+    private bool _palette;
+    private string _answer = "";
+
+    private async Task ConfirmDelete()
+    {
+        var result = await Dialogs.ConfirmAsync("Remove 3 downloads?", "They go to the recycle bin and are deleted for good after 30 days.",
+            new ConfirmDialogOptions { Destructive = true, ConfirmText = "Remove", CancelText = "Keep them" });
+        _answer = result.Confirmed ? "You chose Remove (demo: nothing removed)." : "You kept them.";
+    }
+
+    private void WithAction() => Toasts.Show(new ToastData
+    {
+        Title = "Moved to the recycle bin",
+        Description = "Film (2021).mkv",
+        ActionText = "Undo",
+        OnAction = () => Toasts.Info("Restored", "Film (2021).mkv is back."),
+    });
+}
