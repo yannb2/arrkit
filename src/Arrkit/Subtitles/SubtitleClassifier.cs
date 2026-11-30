@@ -11,6 +11,9 @@ public sealed record TrackGuess(bool Sdh, bool Commentary, string Reason, int Sa
 
     /// <summary>For a French or English track: the region its words point to (<see cref="SubtitleRegion"/>).</summary>
     public RegionGuess? Region { get; init; }
+
+    /// <summary>For a French or English track: what the region check read, even when unclear.</summary>
+    public RegionReading? Reading { get; init; }
 }
 
 /// <summary>
@@ -51,7 +54,8 @@ public static partial class SubtitleClassifier
         var guess = Guess(sample, moreThanFirstOfLanguage);
         var texts = sample.Select(c => c.Text).Where(t => t.Length > 0).ToList();
         var french = SubtitleRegion.BaseLanguage(languageCode) == "fr" ? FrenchRegion.Guess(texts) : null;
-        return guess with { French = french, Region = SubtitleRegion.Guess(languageCode, texts) };
+        var reading = SubtitleRegion.Read(languageCode, texts);
+        return guess with { French = french, Region = reading?.Guess, Reading = reading };
     }
 
     public static TrackGuess Guess(IReadOnlyList<OcrCaption> sample, bool moreThanFirstOfLanguage)
