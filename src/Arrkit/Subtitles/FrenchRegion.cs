@@ -48,6 +48,36 @@ public static partial class FrenchRegion
         return new RegionHint(region, quebec, france);
     }
 
+    /// <summary>
+    /// How the ? and ! after a word are set: with a space before them, France's typography
+    /// ("Quoi ?", also a no-break or thin space), or right after the word, as Québec and English
+    /// write them ("Quoi?"). "?!" counts once.
+    /// </summary>
+    public static (int Spaced, int Tight) Punctuation(IEnumerable<string> captions)
+    {
+        int spaced = 0, tight = 0;
+        foreach (var caption in captions)
+        {
+            foreach (Match match in MarkAfterWord().Matches(caption))
+            {
+                if (match.Groups["space"].Length > 0)
+                {
+                    spaced++;
+                }
+                else
+                {
+                    tight++;
+                }
+            }
+        }
+
+        return (spaced, tight);
+    }
+
+    // A letter, digit or closing quote/bracket, maybe a space, then ? or !.
+    [GeneratedRegex(@"[\p{L}\p{N}»”""')\]](?<space>[ \u00A0\u202F\u2009]?)[?!]+")]
+    private static partial Regex MarkAfterWord();
+
     private static bool Has(string text, string word) => text.Contains(" " + word + " ", StringComparison.Ordinal);
 
     /// <summary>Lower case, no accents, words separated by single spaces (hyphens kept).</summary>
