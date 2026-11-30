@@ -85,6 +85,9 @@ public static partial class SubtitleClassifier
         return new TrackGuess(isSdh, isCommentary, string.Join(", ", reasons), read.Count, sdh, talk);
     }
 
+    /// <summary>One caption talks about making the film, the way a commentary does (the words the check counts).</summary>
+    public static bool TalksAboutMaking(string text) => MakingOf().IsMatch(text);
+
     /// <summary>Words of a commentary: the shoot, the crew, the cast, the script; English, French, German, Spanish, Italian.</summary>
     [GeneratedRegex(
         @"\b(this|that|the|next|first|opening|whole) (scene|shot|sequence|take)s?\b" +
