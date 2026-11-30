@@ -8,6 +8,9 @@ public sealed record TrackGuess(bool Sdh, bool Commentary, string Reason, int Sa
 {
     /// <summary>For a French track: Québec or France, from its words.</summary>
     public RegionHint? French { get; init; }
+
+    /// <summary>For a French or English track: the region its words point to (<see cref="SubtitleRegion"/>).</summary>
+    public RegionGuess? Region { get; init; }
 }
 
 /// <summary>
@@ -39,6 +42,18 @@ public static partial class SubtitleClassifier
     /// This track has clearly more captions (a third more) than an earlier track in the same
     /// language: how a commentary transcript usually sits on a disc.
     /// </param>
+    /// <summary>
+    /// <see cref="Guess(IReadOnlyList{OcrCaption}, bool)"/>, plus the region the words point to for a
+    /// French or English track (<paramref name="languageCode"/> as the file has it: fre, fr-CA, eng...).
+    /// </summary>
+    public static TrackGuess Guess(IReadOnlyList<OcrCaption> sample, bool moreThanFirstOfLanguage, string? languageCode)
+    {
+        var guess = Guess(sample, moreThanFirstOfLanguage);
+        var texts = sample.Select(c => c.Text).Where(t => t.Length > 0).ToList();
+        var french = SubtitleRegion.BaseLanguage(languageCode) == "fr" ? FrenchRegion.Guess(texts) : null;
+        return guess with { French = french, Region = SubtitleRegion.Guess(languageCode, texts) };
+    }
+
     public static TrackGuess Guess(IReadOnlyList<OcrCaption> sample, bool moreThanFirstOfLanguage)
     {
         var read = sample.Where(c => c.Text.Length > 0).ToList();
